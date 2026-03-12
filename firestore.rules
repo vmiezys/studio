@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY:
+     * This ruleset implements a Math Factorization Game security model designed for rapid prototyping.
+     * It prioritizes strict authorization (who can access what) over strict data validation (field types/shapes).
+     * 
+     * DATA STRUCTURE:
+     * - User profiles and teacher role markers are stored at the root.
+     * - Game Sessions are top-level to allow students to join via room codes.
+     * - Participants, Questions, and Answers are nested under Game Sessions for logical grouping.
+     * 
+     * KEY SECURITY DECISIONS:
+     * - Authorization Independence: Critical IDs (teacherId and studentId) are denormalized (copied) 
+     *   onto every sub-document. This allows for fast, simple rules that don't require expensive 
+     *   recursive get() lookups.
+     * - Teacher/Student Split: Teachers have full control over the sessions and questions they create.
+     *   Students can join sessions and submit answers, but only see their own performance data.
+     * - Public Discovery: Game Sessions are readable by any signed-in user to facilitate 
+     *   joining via room codes, but writes are restricted to the creating teacher.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the user matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks ownership on an existing resource. Used for updates and deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && request.auth.uid == userId;
+    }
+
+    /** @description Validates if the authenticated user is the designated teacher of the resource. */
+    function isResourceTeacher(data) {
+      return isSignedIn() && data.teacherId == request.auth.uid;
+    }
+
+    /** @description Validates if the authenticated user is the designated student of the resource. */
+    function isResourceStudent(data) {
+      return isSignedIn() && data.studentId == request.auth.uid;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for user profiles. Users manage their own data.
+     * @path /users/{userId}
+     * @allow get, list, create, update: if user matches userId.
+     * @deny delete: Always (Profiles are preserved in this version).
+     * @principle Ownership (Pattern 1).
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+    }
+
+    /**
+     * @description A marker collection used to identify teachers for DBAC.
+     * @path /roles_teachers/{teacherId}
+     * @allow create, update, delete: if user matches teacherId.
+     * @principle Self-Creation (Pattern 4).
+     */
+    match /roles_teachers/{teacherId} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isOwner(teacherId);
+      allow update, delete: if isExistingOwner(teacherId);
+    }
+
+    /**
+     * @description Game sessions created by teachers. Students join via roomCode.
+     * @path /gameSessions/{sessionId}
+     * @allow get, list: if signed in (for session discovery).
+     * @allow create: if teacherId in data matches auth UID.
+     * @allow update, delete: if the user is the original teacher.
+     * @principle Public Read with Owner-Only Writes (Pattern 5).
+     */
+    match /gameSessions/{sessionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.teacherId == request.auth.uid;
+      allow update, delete: if isResourceTeacher(resource.data);
+    }
+
+    /**
+     * @description Questions associated with a specific session.
+     * @path /gameSessions/{sessionId}/questions/{questionId}
+     * @allow get, list: if signed in (students need to see questions).
+     * @allow create: if teacherId matches (denormalized from session).
+     * @allow update, delete: if user is the resource teacher.
+     * @principle Shared Access (Pattern 3).
+     */
+    match /gameSessions/{sessionId}/questions/{questionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.teacherId == request.auth.uid;
+      allow update, delete: if isResourceTeacher(resource.data);
+    }
+
+    /**
+     * @description Participation records for a session.
+     * @path /gameSessions/{sessionId}/participants/{participantId}
+     * @allow get, list: if user is the student OR the teacher of the session.
+     * @allow create: if user is the student joining.
+     * @allow update: if user is the student (score update) or teacher.
+     * @principle Shared Access / Denormalized IDs (Pattern 3).
+     */
+    match /gameSessions/{sessionId}/participants/{participantId} {
+      allow get, list: if isResourceStudent(resource.data) || isResourceTeacher(resource.data);
+      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      allow update: if (isResourceStudent(resource.data) || isResourceTeacher(resource.data)) && request.resource.data.studentId == resource.data.studentId;
+      allow delete: if isResourceTeacher(resource.data);
+    }
+
+    /**
+     * @description Individual answers submitted by students.
+     * @path /gameSessions/{sessionId}/participants/{participantId}/answers/{answerId}
+     * @allow get, list: if user is the student who answered OR the teacher viewing results.
+     * @allow create: if user is the student.
+     * @deny update, delete: Prototyping choice: answers are immutable.
+     * @principle Shared Access (Teacher View Requirement).
+     */
+    match /gameSessions/{sessionId}/participants/{participantId}/answers/{answerId} {
+      allow get, list: if isResourceStudent(resource.data) || isResourceTeacher(resource.data);
+      allow create: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

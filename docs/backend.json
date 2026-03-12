@@ -1,0 +1,320 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application, either a student or a teacher, for whom an external authentication system manages credentials.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for identification.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the application (e.g., 'Teacher' or 'Student')."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role"
+      ]
+    },
+    "GameSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GameSession",
+      "type": "object",
+      "description": "Represents a single game session created by a teacher, allowing students to join and compete in real-time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GameSession entity."
+        },
+        "teacherId": {
+          "type": "string",
+          "description": "Reference to the User who created this session. (Relationship: User 1:N GameSession)"
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "A 4-digit code generated for students to join the game session."
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "description": "The chosen difficulty level for the problems in this session (Lengvas, Vidutinis, Sunkus)."
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The timestamp when the game session officially started.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The timestamp when the game session officially ended. Null if the session is still active.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the game session (e.g., 'created', 'active', 'completed', 'cancelled')."
+        }
+      },
+      "required": [
+        "id",
+        "teacherId",
+        "roomCode",
+        "difficultyLevel",
+        "startTime",
+        "status"
+      ]
+    },
+    "SessionParticipant": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SessionParticipant",
+      "type": "object",
+      "description": "Links a specific student to a game session, tracking their individual participation and performance within that session.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SessionParticipant entity."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Reference to the GameSession this student participated in. (Relationship: GameSession 1:N SessionParticipant)"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the User (student) participating in this session. (Relationship: User 1:N SessionParticipant)"
+        },
+        "score": {
+          "type": "number",
+          "description": "The total score accumulated by the student in this specific game session."
+        },
+        "joinTime": {
+          "type": "string",
+          "description": "The timestamp when the student joined the game session.",
+          "format": "date-time"
+        },
+        "leaveTime": {
+          "type": "string",
+          "description": "The timestamp when the student left the game session. Null if still active.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "studentId",
+        "score",
+        "joinTime"
+      ]
+    },
+    "GameQuestion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GameQuestion",
+      "type": "object",
+      "description": "Represents a single mathematical problem (number to be factorized) generated for a specific game session.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GameQuestion entity."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Reference to the GameSession this question belongs to. (Relationship: GameSession 1:N GameQuestion)"
+        },
+        "targetNumber": {
+          "type": "number",
+          "description": "The integer number that students need to factorize into its prime components."
+        },
+        "correctFactorization": {
+          "type": "string",
+          "description": "The correct prime factorization of the target number (e.g., '2^3 * 5')."
+        },
+        "questionOrder": {
+          "type": "number",
+          "description": "The sequential order in which this question was presented within its game session."
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "targetNumber",
+        "correctFactorization",
+        "questionOrder"
+      ]
+    },
+    "StudentAnswer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudentAnswer",
+      "type": "object",
+      "description": "Records a student's attempt to answer a specific game question within a session, including their submitted answer and correctness.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudentAnswer entity."
+        },
+        "sessionParticipantId": {
+          "type": "string",
+          "description": "Reference to the SessionParticipant who submitted this answer. (Relationship: SessionParticipant 1:N StudentAnswer)"
+        },
+        "gameQuestionId": {
+          "type": "string",
+          "description": "Reference to the GameQuestion that was answered. (Relationship: GameQuestion 1:N StudentAnswer)"
+        },
+        "submittedAnswer": {
+          "type": "string",
+          "description": "The mathematical expression submitted by the student as their factorization."
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Indicates whether the submitted answer was mathematically correct."
+        },
+        "submissionTime": {
+          "type": "string",
+          "description": "The timestamp when the student submitted their answer.",
+          "format": "date-time"
+        },
+        "scoreAwarded": {
+          "type": "number",
+          "description": "The score awarded to the student for this specific answer (e.g., full points for correct, zero for incorrect)."
+        }
+      },
+      "required": [
+        "id",
+        "sessionParticipantId",
+        "gameQuestionId",
+        "submittedAnswer",
+        "isCorrect",
+        "submissionTime",
+        "scoreAwarded"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores individual user profiles, including their name, email, and role. Each user can only read/write their own profile data. The userId wildcard corresponds to the authenticated user's UID."
+        }
+      },
+      {
+        "path": "/roles_teachers/{teacherId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A dedicated collection to explicitly mark a user as a 'Teacher' for robust DBAC. Each document in this collection confirms the existence of a teacher for a given UID. The document itself may contain minimal data (e.g., '{ \"exists\": true }'). The teacherId wildcard corresponds to the authenticated user's UID.",
+          "params": [
+            {
+              "name": "teacherId",
+              "description": "The unique ID of the teacher, corresponding to the user's UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gameSessions/{sessionId}",
+        "definition": {
+          "entityName": "GameSession",
+          "schema": {
+            "$ref": "#/backend/entities/GameSession"
+          },
+          "description": "Stores information about individual game sessions created by teachers. Students can discover sessions via 'roomCode'. Includes denormalized 'teacherId' for authorization independence, allowing direct ownership checks.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique ID for the game session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gameSessions/{sessionId}/participants/{participantId}",
+        "definition": {
+          "entityName": "SessionParticipant",
+          "schema": {
+            "$ref": "#/backend/entities/SessionParticipant"
+          },
+          "description": "Tracks a student's participation in a specific game session. Includes denormalized 'teacherId' (from GameSession parent) and 'studentId' (from User entity) for authorization independence. The participantId is the document ID and should correspond to the studentId for direct access.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique ID of the parent game session."
+            },
+            {
+              "name": "participantId",
+              "description": "The unique ID for the session participant, corresponding to the student's UID for direct lookup."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gameSessions/{sessionId}/questions/{questionId}",
+        "definition": {
+          "entityName": "GameQuestion",
+          "schema": {
+            "$ref": "#/backend/entities/GameQuestion"
+          },
+          "description": "Stores individual game questions generated for a specific session. Includes denormalized 'teacherId' (from GameSession parent) for authorization independence, allowing teachers to manage their questions.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique ID of the parent game session."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique ID for the game question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gameSessions/{sessionId}/participants/{participantId}/answers/{answerId}",
+        "definition": {
+          "entityName": "StudentAnswer",
+          "schema": {
+            "$ref": "#/backend/entities/StudentAnswer"
+          },
+          "description": "Records a student's answer to a specific question within a session. Includes denormalized 'teacherId' (from GameSession grandparent) and 'studentId' (from SessionParticipant parent) for comprehensive authorization independence.",
+          "params": [
+            {
+              "name": "sessionId",
+              "description": "The unique ID of the grandparent game session."
+            },
+            {
+              "name": "participantId",
+              "description": "The unique ID of the parent session participant."
+            },
+            {
+              "name": "answerId",
+              "description": "The unique ID for the student's answer."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore data structure prioritizes **Authorization Independence** and **Queryable Access Patterns (QAPs)** by leveraging structural segregation and strategic denormalization. Each collection or subcollection is designed to have a homogeneous security posture, meaning all documents within it share similar access requirements. This significantly simplifies Firestore security rules, moving complexity from rule logic to the data structure itself.\n\n**Authorization Independence via Denormalization:**\n\n1.  **GameSession (`/gameSessions/{sessionId}`):** The `teacherId` is a top-level field within the `GameSession` document. This allows security rules to directly verify ownership (`request.auth.uid == resource.data.teacherId`) without requiring a `get()` call to a parent `User` document. This ensures atomic creation and updates, and simple security rules.\n2.  **SessionParticipant (`/gameSessions/{sessionId}/participants/{participantId}`):** To ensure students can access their own participation records and teachers can manage their session's participants without complex `get()` calls, the `teacherId` (from the parent `GameSession`) and `studentId` (from the associated `User`) are denormalized and stored directly within the `SessionParticipant` document. Rules can then check `request.auth.uid == resource.data.studentId` or `request.auth.uid == resource.data.teacherId`.\n3.  **GameQuestion (`/gameSessions/{sessionId}/questions/{questionId}`):** Similar to `SessionParticipant`, the `teacherId` from the parent `GameSession` is denormalized into each `GameQuestion` document. This allows teachers to manage their questions efficiently without `get()`s.\n4.  **StudentAnswer (`/gameSessions/{sessionId}/participants/{participantId}/answers/{answerId}`):** For complete authorization independence, both the `teacherId` (from the grandparent `GameSession`) and the `studentId` (from the parent `SessionParticipant`) are denormalized into each `StudentAnswer` document. This allows students to view their own answers and teachers to view all answers for their session directly, with simple rules like `request.auth.uid == resource.data.studentId` or `request.auth.uid == resource.data.teacherId`.\n\n**Queryable Access Patterns (QAPs):**\n\n1.  **Global GameSession Collection:** By placing `GameSession` documents at the top level (`/gameSessions`), students can easily query for available sessions using the `roomCode` field. This allows efficient `list` operations without violating security rules. For example, `db.collection('gameSessions').where('roomCode', '==', '1234')` is a valid and secure query.\n2.  **Teacher-Specific Sessions:** Teachers can list all their owned sessions by querying `/gameSessions` with a filter `where('teacherId', '==', request.auth.uid)`. This query pattern is efficient and secure.\n3.  **Nested Data Access:** For subcollections like `participants`, `questions`, and `answers`, teachers can list all documents within a specific session, and students can list their own specific documents (e.g., their `SessionParticipant` record or `StudentAnswer` documents) by utilizing the denormalized `studentId` field in their queries and rules. For example, a student can query `/gameSessions/{sessionId}/participants` where `studentId == request.auth.uid` to retrieve their participation record for a given session. For listing `GameQuestions` or `SessionParticipants`, students would query based on their authenticated UID and the `sessionId`, with rules ensuring they are indeed a participant in that session (by checking the denormalized `studentId` in the `participants` subcollection).\n\nThis design ensures that security rules are straightforward to write, understand, and debug, while maintaining performance for common query patterns."
+  }
+}
