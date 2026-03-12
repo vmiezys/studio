@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useCallback } from "react";
@@ -18,26 +19,29 @@ export function GameBoard({ difficulty, onFinish }: GameBoardProps) {
   const [input, setInput] = useState("");
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(60);
+  const [timeLeft, setTimeLeft] = useState(180);
   const [results, setResults] = useState<any[]>([]);
+  const [usedNumbers, setUsedNumbers] = useState<Set<number>>(new Set());
   const [flash, setFlash] = useState<"success" | "error" | null>(null);
 
   const totalRounds = 10;
   const range = getDifficultyRange(difficulty);
 
-  const nextRound = useCallback(() => {
-    if (round > totalRounds) {
-      onFinish(results);
-      return;
+  const getUniqueNumber = useCallback((exclude: Set<number>) => {
+    let num = generateNumber(range.min, range.max);
+    let attempts = 0;
+    // Safety break after 100 attempts, though highly unlikely with 10 rounds
+    while (exclude.has(num) && attempts < 100) {
+      num = generateNumber(range.min, range.max);
+      attempts++;
     }
-    const num = generateNumber(range.min, range.max);
-    setCurrentNumber(num);
-    setInput("");
-    setRound(prev => prev + 1);
-  }, [round, range, onFinish, results]);
+    return num;
+  }, [range.min, range.max]);
 
   useEffect(() => {
-    setCurrentNumber(generateNumber(range.min, range.max));
+    const firstNum = generateNumber(range.min, range.max);
+    setCurrentNumber(firstNum);
+    setUsedNumbers(new Set([firstNum]));
   }, [range.max, range.min]);
 
   useEffect(() => {
@@ -54,6 +58,19 @@ export function GameBoard({ difficulty, onFinish }: GameBoardProps) {
     return () => clearInterval(timer);
   }, [onFinish, results]);
 
+  const nextRound = (currentResults: any[]) => {
+    if (round >= totalRounds) {
+      onFinish(currentResults);
+      return;
+    }
+
+    const num = getUniqueNumber(usedNumbers);
+    setUsedNumbers(prev => new Set(prev).add(num));
+    setCurrentNumber(num);
+    setInput("");
+    setRound(prev => prev + 1);
+  };
+
   const handleSubmit = () => {
     const validation = evaluateFactorization(input, currentNumber);
     
@@ -64,7 +81,8 @@ export function GameBoard({ difficulty, onFinish }: GameBoardProps) {
       error: validation.error
     };
 
-    setResults(prev => [...prev, newResult]);
+    const updatedResults = [...results, newResult];
+    setResults(updatedResults);
 
     if (validation.valid) {
       setScore(prev => prev + 10);
@@ -75,7 +93,11 @@ export function GameBoard({ difficulty, onFinish }: GameBoardProps) {
 
     setTimeout(() => {
       setFlash(null);
-      nextRound();
+      if (round >= totalRounds) {
+        onFinish(updatedResults);
+      } else {
+        nextRound(updatedResults);
+      }
     }, 600);
   };
 
