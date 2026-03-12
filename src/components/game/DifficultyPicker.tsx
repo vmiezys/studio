@@ -10,9 +10,9 @@ interface DifficultyPickerProps {
 
 export function DifficultyPicker({ onSelect }: DifficultyPickerProps) {
   const levels = [
-    { id: 'lengvas', name: 'Lengvas', range: '4 - 50', icon: Zap, color: 'text-green-400' },
-    { id: 'vidutinis', name: 'Vidutinis', range: '50 - 200', icon: Target, color: 'text-accent' },
-    { id: 'sunkus', name: 'Sunkus', range: '200 - 1000', icon: Brain, color: 'text-red-400' },
+    { id: 'lengvas', name: 'Lengvas', range: '2 - 100', icon: Zap, color: 'text-green-400' },
+    { id: 'vidutinis', name: 'Vidutinis', range: '2 - 200', icon: Target, color: 'text-accent' },
+    { id: 'sunkus', name: 'Sunkus', range: '2 - 300', icon: Brain, color: 'text-red-400' },
   ];
 
   return (

@@ -10,10 +10,10 @@ export const isPrime = (num: number): boolean => {
 
 export const getDifficultyRange = (level: 'lengvas' | 'vidutinis' | 'sunkus') => {
   switch (level) {
-    case 'lengvas': return { min: 4, max: 50 };
-    case 'vidutinis': return { min: 50, max: 200 };
-    case 'sunkus': return { min: 200, max: 1000 };
-    default: return { min: 4, max: 50 };
+    case 'lengvas': return { min: 2, max: 100 };
+    case 'vidutinis': return { min: 2, max: 200 };
+    case 'sunkus': return { min: 2, max: 300 };
+    default: return { min: 2, max: 100 };
   }
 };
 
